@@ -7,7 +7,7 @@ import matplotlib.pyplot as plt
 
 from module import parameters as p
 from module import necklace_chain as nc
-from module import time_stepping as ts
+from module import integration
 from module import observables as ob
 
 from module import tool
@@ -64,7 +64,7 @@ def run_batch_chain(batch_id, batch_size, run_dir):
     log_step = max(1, equilibria_steps // 200)
 
     for step in range(1, equilibria_steps + 1):
-        r = ts.fene_newton_step(
+        r = integration.fene_newton_step(
             r = r,
             velocity_gradient = no_flow,
             kBT = p.KBT,
@@ -103,7 +103,7 @@ def run_batch_chain(batch_id, batch_size, run_dir):
     )
 
     for step in range(1, flow_steps + 1):
-        r = ts.fene_newton_step(
+        r = integration.fene_newton_step(
             r = r,
             velocity_gradient = flow_gradient,
             kBT = p.KBT,
