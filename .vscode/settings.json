@@ -1,4 +1,7 @@
 {
+    "files.associations": {
+        "**/bead_rod/**/*.in": "lmps"
+    },
     "python-envs.defaultEnvManager": "ms-python.python:venv",
     "python-envs.defaultPackageManager": "ms-python.python:pip",
     "python-envs.workspaceSearchPaths": [

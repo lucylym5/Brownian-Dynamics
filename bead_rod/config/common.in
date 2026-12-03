@@ -1,0 +1,13 @@
+# Reference units: length b, energy kBT, time tau_d = b^2*zeta/(kBT).
+variable reference_beads equal 300
+variable reference_rods equal v_reference_beads-1
+variable bead_diameter_nm equal 10.0
+variable contact_force_pn equal 35.0
+variable rod_length equal 1.0
+variable thermal_energy equal 1.0
+variable drag equal 1.0
+# Explicit reduced force in Zhu, Wang et al. 2026, Supplemental S1.A.
+variable contact_force equal 85.0
+variable bd_dt equal 5.0e-4
+variable equilibration_time equal 1.0e4
+variable equilibration_steps equal round(v_equilibration_time/v_bd_dt)

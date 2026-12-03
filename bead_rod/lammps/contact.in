@@ -1,0 +1,4 @@
+# U(r) = mu*(b-r) for r < b, zero otherwise (Lepton cutoff).
+special_bonds lj/coul 1.0 1.0 1.0
+pair_style lepton ${rod_length}
+pair_coeff * * "v_contact_force*(v_rod_length-r)"

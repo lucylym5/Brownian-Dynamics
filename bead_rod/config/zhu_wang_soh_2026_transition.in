@@ -1,0 +1,15 @@
+# Zhu, Wang et al., Supplemental S1.A, S1.B, and S2.C.
+# https://arxiv.org/html/2610.39575v1#S1.SS1
+include config/common.in
+variable relaxation_time equal 4321.0
+variable relaxation_fit_tail_fraction equal 0.30
+variable extension_denominator equal v_reference_beads*v_rod_length
+variable figure2_wi string "0.01 0.66 2.64"
+variable sweep_wi_lower_exclusive equal 0.005
+variable sweep_wi_upper_inclusive equal 10.8
+variable test_initial_states equal 3
+variable test_wi_count equal 10
+variable test_replicates_per_state equal 500
+# Set epsilon_dot*tau_d = Wi / relaxation_time per case.
+# Flow is centered on the instantaneous center of mass.
+# Set flow_time and sample_time from the chosen trajectory source.

@@ -1,0 +1,12 @@
+# Chen et al., Methods: Data preparation / Simulation data.
+# https://doi.org/10.1038/s43588-023-00581-5
+include config/common.in
+variable flow_time equal 1.0e4
+variable sample_time equal 10.0
+variable flow_steps equal round(v_flow_time/v_bd_dt)
+variable sample_steps equal round(v_sample_time/v_bd_dt)
+variable training_trajectories equal 610
+variable test_initial_states equal 3
+variable test_replicates_per_state equal 500
+# Set the reduced strain rate from the selected case before production.
+# The paper writes u = kappa*r for planar elongation.

@@ -1,6 +1,82 @@
 import numpy as np
 from . import necklace_chain as nc
-from scipy.linalg import solve_banded
+from scipy.linalg import solve_banded     # 求解带状矩阵的线性方程组
+
+def rod_tensions(
+        r: np.ndarray,
+        r_predicted: np.ndarray,
+        b: float,
+        gamma: float,
+        dt: float,
+        *,
+        tol: float = 1e-10,
+        max_iterations: int = 50,
+) -> np.ndarray:
+    """用 Newton 法求固定杆长约束的张力，返回形状为 (M, N-1) 的力。
+
+    r 是上一步满足杆长约束的构象，r_predicted 是加入流场、接触排斥和
+    布朗位移后的无约束预测位置，两者的形状均为 (M, N, dimension)。
+    用 r 的杆方向计算校正位置 r_predicted + dt/gamma * tension(r, T, b)。
+    tol 是无量纲的半平方杆长残差容限。
+    """
+    if not np.all(np.isfinite([b, gamma, dt, tol])) or min(b, gamma, dt, tol) <= 0:
+        raise ValueError("b、gamma、dt 和 tol 必须为有限正数。")
+    if max_iterations < 1:
+        raise ValueError("max_iterations 必须至少为 1。")
+
+    r = np.asarray(r, dtype=float)
+    r_predicted = np.asarray(r_predicted, dtype=float)
+    if r.ndim != 3 or r.shape != r_predicted.shape or min(r.shape[1:]) < 1:
+        raise ValueError("r 和 r_predicted 必须具有相同的形状 (M, N, dimension)。")
+    if not np.all(np.isfinite(r)) or not np.all(np.isfinite(r_predicted)):
+        raise ValueError("r 和 r_predicted 必须为有限坐标。")
+
+    directions = nc.connection_vector(r) / b
+    predicted_bonds = nc.connection_vector(r_predicted) / b
+    # 求无量纲张力 λ = dt*T/(gamma*b)，杆向量也以 b 为单位。
+    scaled_tensions = np.zeros(directions.shape[:2])
+    if r.shape[1] == 1:
+        return scaled_tensions
+
+    for chain, (unit_bonds, bonds) in enumerate(zip(directions, predicted_bonds)):
+        residual = 0.5 * (np.sum(bonds**2, axis=-1) - 1.0)
+        error = np.max(np.abs(residual))
+        jacobian = np.zeros((3, len(bonds)))
+        for _ in range(max_iterations):
+            if error <= tol:
+                break
+
+            # Somasi et al. (2002), 式 (25)–(30)：每个约束只耦合相邻两根杆。
+            jacobian[0, 1:] = np.sum(bonds[:-1] * unit_bonds[1:], axis=-1)
+            jacobian[1] = -2.0 * np.sum(bonds * unit_bonds, axis=-1)
+            jacobian[2, :-1] = np.sum(bonds[1:] * unit_bonds[:-1], axis=-1)
+            try:
+                delta = solve_banded((1, 1), jacobian, -residual)
+            except np.linalg.LinAlgError as exc:
+                raise RuntimeError(f"第 {chain + 1} 条链的张力雅可比奇异。") from exc
+
+            bead_correction = nc.tension(r[chain:chain + 1], delta[None, :], b)
+            bond_correction = nc.connection_vector(bead_correction)[0]
+            step = 1.0
+            for _ in range(20):
+                trial_bonds = bonds + step * bond_correction
+                trial_residual = 0.5 * (np.sum(trial_bonds**2, axis=-1) - 1.0)
+                trial_error = np.max(np.abs(trial_residual))
+                if trial_error < error:
+                    scaled_tensions[chain] += step * delta
+                    bonds, residual, error = trial_bonds, trial_residual, trial_error
+                    break
+                step *= 0.5
+            else:
+                break
+
+        if error > tol:
+            raise RuntimeError(
+                f"第 {chain + 1} 条链的杆张力未收敛，杆长残差为 {error:.3g}。"
+                "请检查预测位移和时间步长。"
+            )
+
+    return (gamma * b / dt) * scaled_tensions
 
 
 """ Newton法更新r """
@@ -113,33 +189,3 @@ def fene_newton_step(
             raise RuntimeError(
             "FENE 隐式求解未收敛，建议减小 dt 或增加最大循环次数。"
             )
-
-    
-
-""" Euler-Maruyama方法更新r """
-def euler_maruyama_step(
-        name: str,
-        r: np.ndarray,
-        velocity_gradient: np.ndarray,
-        kBT: float,
-        gamma: float,
-        H: float,
-        Q0_square: float,
-        dt: float,
-        epsilon_ev: float,
-        sigma_ev: float,
-        rng,
-):
-    spring_force = nc.spring_force(
-        name, r, H, Q0_square
-    )
-    ev_force = nc.WCA_force(
-        r, epsilon_ev, sigma_ev
-    )
-
-    flow_term = r @ velocity_gradient.T * dt
-    force_term = (spring_force + ev_force) / gamma * dt
-    D = kBT / gamma
-    noise = np.sqrt(2 * D * dt) * rng.standard_normal(size = r.shape)
-
-    return r + flow_term + force_term + noise

@@ -1,56 +1,38 @@
 """ bead position: r.shape = (M, N, 3)
     M: chain number, N: bead number, the position vector of this bead
     connection vector:  q = r[:, 1:, :] - [:, :-1, :]
-    
-    N = 2 → Dumbell
 """ 
 import numpy as np
 
 
-""" 珠间连接向量计算 """
 def connection_vector(
         r: np.ndarray,
 ):
+    
+    """ 珠间连接向量计算 """
     q = r[:, 1:, :] - r[:, :-1, :]
     
     return q
 
 
-""" 单链总势能计算 """
-def potential_energy(
+def tension(
         r: np.ndarray,
-        H: float,
-):
-    q = connection_vector(r)
-    q_square = q**2
-    potential_energy = 0.5 * H * (q_square).sum(axis=(2,1))
+        rod_tensions: np.ndarray,
+        b: float,     # rod length
+) -> np.ndarray:
     
-    return potential_energy     # potential_energy.shape=(M,)
-
-
-""" 每个珠子的弹簧力计算 """
-def spring_force(
-        name: str,
-        r: np.ndarray,
-        H: float,
-        Q0_square: float,
-):
+    """ 刚性杆给珠子的张力 """
+    r = np.asarray(r, dtype=float)
+    rod_tensions = np.asarray(rod_tensions, dtype=float)
     q = connection_vector(r)
-    q2 = np.sum(q**2, axis=-1, keepdims=True)
 
-    if name == "Hookean":
-        tension = H * q
-    elif name == "FENE":
-        tension = H * q / (1 - q2 / Q0_square)
-
+    bond_force = rod_tensions[..., None] * (q / b)
     force = np.zeros_like(r)
-    force[:, :-1, :] += tension
-    force[:, 1:, :] -= tension     # 每根弹簧向+方向拉左珠子，-方向拉右珠子
-    
+    force[:, :-1, :] += bond_force
+    force[:, 1:, :] -= bond_force
     return force
 
 
-""" 初始化链构象，讨论是否考虑EV、弹簧类型 """
 def initialize_chain(
         name: str,
         M: int, 
@@ -65,6 +47,8 @@ def initialize_chain(
         max_trials=1000,
         max_restarts=100,
 ):
+    
+    """ 初始化链构象 """
     if epsilon == 0 :
         if name == "Hookean":
             q = np.sqrt(kBT / H) * rng.standard_normal(size=(M, N - 1, dimension))
@@ -135,34 +119,33 @@ def initialize_chain(
     return r
 
 
-""" 模拟EV效应的WCA势 """
-def WCA_force(
+def contact_force(
         r: np.ndarray,
-        epsilon: float,
-        sigma: float,
-):
-    force = np.zeros_like(r, dtype=float)
-    if epsilon == 0:
+        mu: float,
+        b: float,
+) -> np.ndarray:
+    """按式 (S4) 计算链内接触排斥，mu 为单对珠子的力值，b 为截止距离。"""
+    r = np.asarray(r, dtype=float)
+    force = np.zeros_like(r)
+    if mu == 0:
         return force
-    
-    cutoff = 2**(1/6) * sigma                   # 将LJ势截断，只保留排斥力
-    for gap in range(1, r.shape[1]):            # gap 为两珠间隔
-        dr =  r[:, gap:, :] - r[:, :-gap, :]    # shape = (M, N-gap, 3)
-        distance2 = np.sum(dr**2, axis=-1)      # shape = (N, N-gap)
 
-        active = distance2 < cutoff**2
-        factor = np.zeros_like(distance2, dtype=float)
-        s6 = (sigma**2 / distance2[active])**3
+    # 按珠序间隔遍历，每条链内的每对珠子恰好计算一次。
+    for gap in range(1, r.shape[1]):
+        displacement = r[:, gap:, :] - r[:, :-gap, :]
+        distance = np.linalg.norm(displacement, axis=-1)
+        if np.any(distance == 0):
+            raise ValueError("链内两个珠子完全重合，接触排斥方向未定义。")
 
-        factor[active] = (
-            24 * epsilon / distance2[active]
-            * (2*s6**2 - s6)
+        pair_force = np.zeros_like(displacement)
+        np.divide(
+            displacement,
+            distance[..., None],
+            out=pair_force,
+            where=(distance < b)[..., None],
         )
-
-        pair_force = factor[..., None] * dr
-
+        pair_force *= mu
         force[:, gap:, :] += pair_force
         force[:, :-gap, :] -= pair_force
-
     return force
 

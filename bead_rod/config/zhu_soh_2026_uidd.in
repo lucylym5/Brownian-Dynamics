@@ -1,0 +1,11 @@
+# Zhu et al., Methods: Simulation data preparation.
+# https://doi.org/10.1038/s41467-026-76255-3
+include config/common.in
+variable flow_time equal 1.0e4
+variable sample_time equal 10.0
+variable flow_steps equal round(v_flow_time/v_bd_dt)
+variable sample_steps equal round(v_sample_time/v_bd_dt)
+variable test_initial_states equal 3
+variable test_replicates_per_state equal 500
+# Supply the dimensionless label from Figure 3 for each production case.
+variable strain_rate_label_scale equal 1.0e4

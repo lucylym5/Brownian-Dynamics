@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import numpy as np
 from . import necklace_chain as nc
 from scipy.linalg import solve_banded
@@ -17,6 +19,9 @@ def fene_newton_step(
         rng,
         max_iterations=500,
         tol=1e-9,
+        *,
+        uniform_velocity: np.ndarray | None = None,    # 电压对流速的影响
+        remove_centroid: bool = True,
 ):
     M, N, dimension = r.shape
     
@@ -24,6 +29,8 @@ def fene_newton_step(
     D = kBT / gamma
 
     flow_term = r @ velocity_gradient.T * dt
+    if uniform_velocity is not None:
+        flow_term += uniform_velocity * dt
     noise = np.sqrt(2 * D * dt) * rng.standard_normal(size = r.shape)
     ev_force = nc.WCA_force(r, epsilon_ev, sigma_ev)
     r_mid = r + flow_term + ev_force * dt / gamma + noise  # 不考虑弹簧力时的位置
@@ -83,7 +90,8 @@ def fene_newton_step(
         
         # 残差符合要求时，输出
         if np.max(np.abs(residual)) < tol:
-            candidate_position -= candidate_position.mean(axis=1, keepdims=True)    # 去除质心漂移
+            if remove_centroid:
+                candidate_position -= candidate_position.mean(axis=1, keepdims=True)
             return candidate_position
 
         rhs = -residual.reshape(M, N * dimension, 1)                    # N*dimension 个未知数和方程
@@ -107,7 +115,8 @@ def fene_newton_step(
     else:   
         residual = equation_residual(candidate_position)
         if np.max(np.abs(residual)) < tol:
-            candidate_position -= candidate_position.mean(axis=1, keepdims=True)    # 去除质心漂移
+            if remove_centroid:
+                candidate_position -= candidate_position.mean(axis=1, keepdims=True)
             return candidate_position
         else: 
             raise RuntimeError(
