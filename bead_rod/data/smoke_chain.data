@@ -10,17 +10,13 @@ Three beads with two unit rods and one intentionally overlapping pair
 -5.0 5.0 ylo yhi
 -5.0 5.0 zlo zhi
 
-Masses
-
-1 1.0
-
-Atoms # bond
-
+Atoms # bond 
+# 珠子编号 分子编号 珠子类型 坐标
 1 1 1 0.0 0.0 0.0
 2 1 1 0.25 0.9682458365518543 0.0
 3 1 1 0.5 0.0 0.0
 
 Bonds
-
+# 连接编号 连接类型 一端的珠子编号 另一端珠子编号
 1 1 1 2
 2 1 2 3

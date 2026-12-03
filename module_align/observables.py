@@ -14,12 +14,6 @@ def obervables(r):
 
     return rg2, end2, span_x
 
-# 需要修改
-def theoretical_relaxation_time(N, H, gamma):
-    return gamma / (
-        4 * H * np.sin(np.pi / (2 * N))**2
-    )
-
 
 def first_rouse_mode(r):
     N = r.shape[1]    # r.shape = (M, N, 3)

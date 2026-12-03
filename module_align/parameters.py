@@ -9,27 +9,25 @@ INITIAL_POSITION = (0, 0, 0)
 
 """ 物理常数 """
 KBT = 2.55e-2              # 296 K
-ETA = 1.0e-3               # Pa·s，暂取水的近似黏度
-GAMMA = 3.0 * np.pi * ETA * (B * 1e-10) / 1.602176634e-11
-MU = 35 * 6.2415e-4        # 排斥力：35 pN
+ETA = 1.0e-3               # Pa·s，暂取水的黏度
+ZETA = (
+    3.0 * np.pi * ETA * B 
+    / 1.602176634e-1
+)
+MU = 85 * KBT / B          # 接触排斥力
 
 """ 模拟参数 """
-TAU_d = B**2 * GAMMA / KBT  # ps，单珠扩散参考时间
-TAU = 4321 * TAU_d          # ps，论文对 300 珠刚性杆链的松弛时间拟合
-WI = 2
-
+TAU_d = B**2 * ZETA / KBT  # ps，单珠扩散参考时间
+TAU = 4321 * TAU_d          # ps
+WI = 5
 STRAIN_RATE = WI / TAU      # ps^-1
-TOTAL_STRAIN = 5
-TOTAL_TIME = TOTAL_STRAIN / STRAIN_RATE
-DT = 5e-4 * TAU_d           # ps，论文定义
+
+TOTAL_TIME = 1e4 * TAU_d
+DT = 5e-4 * TAU_d           # 积分时间步
 DT_PRE = DT
 
-LOG_STRAIN = 0.01
-LOG_STEP = max(
-    1,
-    int(round(LOG_STRAIN / (STRAIN_RATE * DT)))
-)
-
+LOG_DT = 10 * TAU_d
+LOG_STEP = int(round(LOG_DT / DT))
 
 RANDOM_SEED = 2026
 
