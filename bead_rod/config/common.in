@@ -1,13 +1,24 @@
-# Reference units: length b, energy kBT, time tau_d = b^2*zeta/(kBT).
-variable reference_beads equal 300
-variable reference_rods equal v_reference_beads-1
-variable bead_diameter_nm equal 10.0
-variable contact_force_pn equal 35.0
-variable rod_length equal 1.0
-variable thermal_energy equal 1.0
+# Parameters in reduced units
+variable beads_num equal 300
+variable rods_num equal v_beads_num-1
+variable rod_length equal 1.0            # rod length in b
+variable bead_mass equal 1.0             # mass in kBT*tau_d^2/b^2
+variable thermal_energy equal 1.0        # thermal energy in kBT
 variable drag equal 1.0
-# Explicit reduced force in Zhu, Wang et al. 2026, Supplemental S1.A.
-variable contact_force equal 85.0
-variable bd_dt equal 5.0e-4
-variable equilibration_time equal 1.0e4
+variable contact_force equal 85.0        # Contact force in kBT/b
+
+variable tau_d equal v_rod_length^2*v_drag/v_thermal_energy    # relaxtion time
+variable bd_dt equal 5.0e-4*v_tau_d                            # time step
+variable equilibration_time equal 1.0e4*v_tau_d                # total run time
 variable equilibration_steps equal round(v_equilibration_time/v_bd_dt)
+variable lc equal (v_beads_num-1)*v_rod_length
+
+# SI unit values for b and μ
+variable rod_length_si equal 1.0e-8  
+variable contact_force_si equal 85*v_thermal_energy_j/v_rod_length_si
+variable thermal_energy_j equal v_temperature_k*1.380649e-23
+variable temperature_k equal 298.24 
+variable solvent_viscosity_pa_s equal 1.0e-3
+variable drag_kg_s equal 3.0*PI*v_solvent_viscosity_pa_s*v_rod_length_si
+variable tau_d_s equal v_rod_length_si^2*v_drag_kg_s/v_thermal_energy_j
+variable mass_unit_kg equal v_thermal_energy_j*(v_tau_d_s/v_rod_length_si)^2
