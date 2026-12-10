@@ -1,24 +1,33 @@
-# 选单位、读入链、设置相互作用、指定算几步和打印哪些量
+# 检查三颗珠子的初始杆长、接触力和势能。
+# 在 bead_rod 目录运行 lmp -in lammps/in.smoke -log none
 
-units lj                         # 长度以 b、能量以 kBT、时间以 tau_d 为单位
+# 设置单位和数据格式。
+units lj                          # 本算例的长度、能量和时间单位依次是 b、kBT、tau_d
 dimension 3
-boundary f f f                   # 每个方向均为固定边界
-atom_style bond
-include config/common.in
-read_data data/smoke_chain.data  # 读入初始珠坐标和杆连接关系
-# 约化质量 1 对应质量标尺 kBT*tau_d^2/b^2。
+boundary f f f                    # 三个方向均为固定的非周期边界
+atom_style bond                   # 数据包含珠子坐标、分子编号和键连接
+
+# include 逐行读入参数命令，read_data 读入三珠构象。
+include config/common.in          # 提供下面用到的 bd_dt 和 rod_length
+read_data data/smoke_chain.data
 mass 1 1.0
 timestep ${bd_dt}
 
-bond_style zero
-bond_coeff 1 ${rod_length}       # 给1号键等记 10nm 的参考长度
+# 珠子 1–2 和 2–3 有杆连接，长度用下面的 compute 从坐标测量。
+bond_style zero                   # 采用零键力，暂时只检查初始构象
+bond_coeff 1 ${rod_length}        # 给 1 号键类型登记单位参考长度
 include lammps/contact.in
+
+# 这两行设置邻居表和并行通信的范围，初读可以先跳过。
 neighbor $(0.3*v_rod_length) bin
 comm_modify cutoff $(2.0*v_rod_length)
 
+# 先逐根测量，再分别取最短和最长的杆。
 compute rod_distances all bond/local dist
 compute shortest_rod all reduce min c_rod_distances inputs local
 compute longest_rod all reduce max c_rod_distances inputs local
+
+# c_ 前缀引用上面定义的 compute，pe 是势能，fmax 是最大力分量。
 thermo_style custom step atoms bonds c_shortest_rod c_longest_rod pe fmax fnorm
-thermo_modify norm no
-run 0
+thermo_modify norm no            # 打印体系总势能
+run 0                            # 计算并输出第 0 步，珠子停在初始位置

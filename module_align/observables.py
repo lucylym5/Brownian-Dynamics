@@ -16,27 +16,7 @@ def obervables(r):
     return rg2, end2, span_x
 
 
-def fit_extension_relaxation_time(time, span_x, contour_length):
-    """按 Soh 等 (2018) 式 (3) 拟合关流后的均方轴向跨度。
-
-    time 为各采样帧的时间，span_x 的形状为 (帧数, 链数)，也可传入
-    单条链的一维数据。contour_length 与 span_x 使用相同的长度单位。
-    从平均跨度首次降至轮廓长的 30% 开始拟合，同时估计平衡平台和
-    松弛时间，拟合窗口延续到最后一帧。返回值与 time 使用相同的单位。
-    """
-    time = np.asarray(time, dtype=float)
-    span_x = np.asarray(span_x, dtype=float)
-    if span_x.ndim == 1:
-        span_x = span_x[:, None]
-
-    if time.ndim != 1 or span_x.ndim != 2 or span_x.shape[0] != time.size:
-        raise ValueError("time 必须是一维数组，span_x 的第一维必须与 time 等长。")
-    if time.size < 3 or not np.all(np.isfinite(time)) or np.any(np.diff(time) <= 0):
-        raise ValueError("至少需要三个有限且严格递增的时间点。")
-    if span_x.shape[1] == 0 or not np.all(np.isfinite(span_x)) or np.any(span_x < 0):
-        raise ValueError("每帧至少需要一条链，且轴向跨度必须有限且非负。")
-    if not np.isfinite(contour_length) or contour_length <= 0:
-        raise ValueError("轮廓长必须有限且大于零。")
+def fit_relaxation_time(time, r, contour_length):
 
     fractional_span = span_x / contour_length
     below_threshold = np.flatnonzero(fractional_span.mean(axis=1) <= 0.30)
@@ -70,5 +50,6 @@ def fit_extension_relaxation_time(time, span_x, contour_length):
     )
     if np.isclose(decay(1.0, equilibrium, scaled_tau), 1.0, rtol=0.0, atol=1e-8):
         raise ValueError("拟合曲线近似水平，无法确定松弛时间。")
+
     return float(scaled_tau * duration)
 
