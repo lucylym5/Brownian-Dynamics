@@ -8,3 +8,4 @@ __pycache__/
 /results/
 /data/
 /module_align/relaxation_time/
+initial_state.npz

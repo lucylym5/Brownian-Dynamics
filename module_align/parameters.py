@@ -37,6 +37,7 @@ RANDOM_SEED = 2026
 
 # 松弛时间目录
 TAU_DIR = Path(__file__).resolve().parents[0] / "relaxation_time"
+TAU = 4321 * TAU_d
 
 def load_relaxation_time():
     """从匹配的拟合记录返回 (松弛时间 ps, 应变率 ps^-1)。"""
