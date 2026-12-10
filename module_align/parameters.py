@@ -35,18 +35,19 @@ LOG_STEP = int(round(LOG_DT / DT))
 
 RANDOM_SEED = 2026
 
+# 松弛时间目录
 TAU_DIR = Path(__file__).resolve().parents[0] / "relaxation_time"
 
-def _load_relaxation_time():
+def load_relaxation_time():
+    """从匹配的拟合记录返回 (松弛时间 ps, 应变率 ps^-1)。"""
     expected = {
         "N": Decimal(str(N)),
-        "M": Decimal(str(M)),
         "B": Decimal(str(B)),
         "KBT": Decimal(str(KBT)),
         "ETA": Decimal(str(ETA)),
     }
     latest = None
-    for path in RELAXATION_TIME_DIR.glob("*"):
+    for path in TAU_DIR.glob("*"):
         if not path.is_file():
             continue
         try:
@@ -55,7 +56,7 @@ def _load_relaxation_time():
                 if next(reader, None) != ["quantity", "value"]:
                     continue
                 rows = list(reader)
-            if len(rows) != len(expected) + 1:
+            if len(rows) != len(expected) + 2:
                 continue
             values = dict(rows)
             if any(Decimal(values[name]) != value for name, value in expected.items()):
@@ -70,18 +71,9 @@ def _load_relaxation_time():
             latest = (order, tau)
 
     if latest is None:
-        raise RuntimeError("未进行松弛时间拟合")
-    return latest[1]
-
-
-def __getattr__(name):
-    # 拟合脚本只需基础参数，读取 TAU 或 STRAIN_RATE 时才查拟合记录。
-    if name == "TAU":
-        return _load_relaxation_time()  # ps
-    if name == "STRAIN_RATE":
-        return WI / _load_relaxation_time()  # ps^-1
-    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
-
+        raise RuntimeError("需进行松弛时间拟合。")     # 未匹配上，重新拟合
+    tau = latest[1]
+    return tau, WI / tau
 
 def velocity_gradient(strain_rate):
     return np.array([
