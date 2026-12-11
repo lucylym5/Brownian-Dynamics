@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 
 import numpy as np
+from scipy.spatial import cKDTree
 
 from . import parameters as param
 
@@ -72,22 +73,18 @@ def contact_force(
     r = np.asarray(r, dtype=float)
     force = np.zeros_like(r)
 
-    # 按珠序间隔遍历，每条链内的每对珠子恰好计算一次。
-    for gap in range(1, r.shape[1]):
-        displacement = r[:, gap:, :] - r[:, :-gap, :]
-        distance = np.linalg.norm(displacement, axis=-1)    # 珠子距离
+    search_radius = np.nextafter(max(0.0, b), np.inf)
+    for chain, chain_force in zip(r, force):
+        pairs = cKDTree(chain).query_pairs(search_radius, output_type="ndarray")
+        left, right = pairs.T
+        displacement = chain[right] - chain[left]
+        distance = np.linalg.norm(displacement, axis=-1)
         if np.any(distance == 0):
             raise ValueError("链内两个珠子完全重合，排斥力方向未定义。")
 
-        pair_force = np.zeros_like(displacement)
-        np.divide(
-            displacement,
-            distance[..., None],
-            out=pair_force,
-            where=(distance < b)[..., None],
-        )
-        pair_force *= mu
-        force[:, gap:, :] += pair_force
-        force[:, :-gap, :] -= pair_force
+        touching = distance < b
+        pair_force = mu * (displacement[touching] / distance[touching, None])
+        np.add.at(chain_force, left[touching], -pair_force)
+        np.add.at(chain_force, right[touching], pair_force)
     return force
 

@@ -5,7 +5,11 @@ __pycache__/
 .venv-lin/
 .ipynb_checkpoints/
 .env
-/results/
+/results_Rouse/
+/results_beadrod/
 /data/
 /module_align/relaxation_time/
 initial_state.npz
+plot*.py
+postprocess*.py
+data*.py
