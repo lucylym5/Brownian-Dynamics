@@ -4,7 +4,7 @@ from urllib.error import URLError
 from urllib.request import Request, urlopen
 
 
-def deepseek_model(model_name) -> function:
+def deepseek_model(model_name):
     key = os.environ.get("DEEPSEEK_API_KEY", "").strip()
 
     def query(messages):
