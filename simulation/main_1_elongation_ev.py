@@ -1,8 +1,13 @@
+import sys
 from pathlib import Path
 from datetime import datetime
 
 import numpy as np
 import matplotlib.pyplot as plt
+
+PROJECT_DIR = Path(__file__).resolve().parents[1]
+if str(PROJECT_DIR) not in sys.path:
+    sys.path.insert(0, str(PROJECT_DIR))
 
 from module import parameters as p
 from module import necklace_chain as nc
@@ -42,9 +47,8 @@ def main():
     q2 = np.sum(q**2, axis=-1)
 
     # 日志文件路径
-    root_dir = Path(__file__).resolve().parent
     run_dir = (
-        root_dir / "results"
+        PROJECT_DIR / "results"
         / datetime.now().strftime("run_%Y%m%d_%H%M%S_%f")
     )
     run_dir.mkdir(parents=True, exist_ok=False)

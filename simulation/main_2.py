@@ -4,13 +4,17 @@ from datetime import datetime
 import json
 from math import ceil, isfinite
 from pathlib import Path
+import sys
 
 import numpy as np
+
+PROJECT_DIR = Path(__file__).resolve().parents[1]
+if str(PROJECT_DIR) not in sys.path:
+    sys.path.insert(0, str(PROJECT_DIR))
 
 from module_align import beadrod_chain as bc, integration, parameters as p, tool
 
 
-PROJECT_DIR = Path(__file__).resolve().parent
 INITIAL_STATE = PROJECT_DIR / "initial_state.npz"
 REFERENCE_FILE = "config_fast_mean_test.pkl"
 REFERENCE_WI = 5.0

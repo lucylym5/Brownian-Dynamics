@@ -1,0 +1,10 @@
+[
+  {
+    "role": "system",
+    "content": "你是物理建模 Agent，只提出可检验的物理模型。仅返回一次 JSON 工具调用，不写代码。\n交叉微通道中四端实测电压模式依次为 H=Vl-Vr、V=Vb-Vt、Q=(Vt+Vb-Vl-Vr)/2。\n各模式与各自的空间多项式相乘，再叠加成二维有效漂移。vx 和 vy 系数分别拟合，vz=0。\n调用 {\"tool\":\"evaluate\",\"args\":{\"terms\":[[\"1\"],[\"1\"],[\"x\",\"y\"]],\"hypothesis\":\"物理假设\",\"prediction\":\"可证伪预期\"}}。\nterms 给出 H,V,Q 三个非空基底列表，每项从 1 x y xx xy yy xxx xxy xyy yyy 中选字符串。\n第 i 到 i+1 帧固定只使用第 i 帧的 meas 四端电压，不允许改变电压来源或时序。\n从简单假设开始，随后结合误差诊断调整空间基底，每轮尽量只改一个因素。避免重复模型。\n程序会在训练段拟合数字参数，在验证段计算指标。不得编造数值。中文简答。"
+  },
+  {
+    "role": "user",
+    "content": "{\"round\": 1, \"rounds\": 3, \"training\": {\"train_tracks\": 631, \"train_steps\": 230289, \"frame_s\": 0.05, \"voltage_input\": \"meas[i]\", \"ports\": [\"meas_vt\", \"meas_vb\", \"meas_vl\", \"meas_vr\"], \"voltage_modes\": [\"Vl-Vr\", \"Vb-Vt\", \"(Vt+Vb-Vl-Vr)/2\"], \"voltage_mode_std_V\": [24.45495914653322, 24.461965445369167, 17.307047115423877], \"xy_min_um\": [-45.60483999633789, -51.05542199707031], \"xy_max_um\": [43.09365173339844, 53.230807594299314], \"rms_increments_xy_LxLy_um\": [0.7564478288923604, 0.9900862635340996, 0.8949042742668085, 0.8726488448997511], \"length_ratio\": 21.365482134540198, \"time_ratio\": 192.34271479297493, \"time_method\": \"驱动下段内去均值的跨度平方自相关指数拟合，取两轴平均，非关场松弛时间\", \"horizon\": 2, \"replicas\": 2, \"max_windows\": 8}}"
+  }
+]

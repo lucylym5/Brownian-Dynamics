@@ -1,9 +1,14 @@
+import sys
 from pathlib import Path
 from datetime import datetime
 from concurrent.futures import ProcessPoolExecutor
 
 import numpy as np
 import matplotlib.pyplot as plt
+
+PROJECT_DIR = Path(__file__).resolve().parents[1]
+if str(PROJECT_DIR) not in sys.path:
+    sys.path.insert(0, str(PROJECT_DIR))
 
 from module import parameters as p
 from module import necklace_chain as nc
@@ -143,7 +148,7 @@ def main():
 
     # 创建计算目录
     run_dir = (
-        Path(__file__).resolve().parent 
+        PROJECT_DIR
         / "results"/ datetime.now().strftime("run_%Y%m%d_%H%M%S_%f")
     )
     run_dir.mkdir(parents=True, exist_ok=False)
